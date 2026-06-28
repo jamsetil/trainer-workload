@@ -1,0 +1,7 @@
+eureka:
+  client:
+    enabled: false
+
+jwt:
+  secret: mySuperSecretKeyForJwtGenerationThatShouldBeLongEnough12345
+  expiration-ms: 3600000
