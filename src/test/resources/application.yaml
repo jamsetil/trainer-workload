@@ -2,6 +2,15 @@ eureka:
   client:
     enabled: false
 
+spring:
+  activemq:
+    broker-url: vm://localhost?broker.persistent=false
+
+app:
+  messaging:
+    trainer-workload-queue: trainer.workload.queue
+    trainer-workload-dlq: trainer.workload.queue.dlq
+
 jwt:
   secret: mySuperSecretKeyForJwtGenerationThatShouldBeLongEnough12345
   expiration-ms: 3600000

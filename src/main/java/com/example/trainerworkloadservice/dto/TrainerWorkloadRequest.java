@@ -1,5 +1,6 @@
 package com.example.trainerworkloadservice.dto;
 
+import com.example.trainerworkloadservice.enums.ActionType;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
@@ -26,4 +27,6 @@ public class TrainerWorkloadRequest {
     @NotNull
     @Positive
     private Integer trainingDuration;
+
+    private ActionType actionType;
 }
