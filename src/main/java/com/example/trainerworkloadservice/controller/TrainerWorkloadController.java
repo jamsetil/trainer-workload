@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -78,5 +79,21 @@ public class TrainerWorkloadController {
                 () -> trainerWorkloadService.getMonthlyWorkload(trainerUsername, year, month)
         );
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping
+    @Operation(summary = "Search trainers by name", description = "Uses compound index on first name and last name")
+    public ResponseEntity<?> findByTrainerName(
+            @RequestHeader("Authorization") String authorizationHeader,
+            @RequestParam @NotBlank String firstName,
+            @RequestParam @NotBlank String lastName
+    ) {
+        return ResponseEntity.ok(
+                TransactionLogger.execute(
+                        "GET /api/v1/trainer-workloads?firstName=&lastName=",
+                        Map.of("firstName", firstName, "lastName", lastName),
+                        () -> trainerWorkloadService.findByTrainerName(firstName, lastName)
+                )
+        );
     }
 }

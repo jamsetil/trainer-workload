@@ -5,6 +5,15 @@ eureka:
 spring:
   activemq:
     broker-url: vm://localhost?broker.persistent=false
+  data:
+    mongodb:
+      database: trainer_workload_test
+
+de:
+  flapdoodle:
+    mongodb:
+      embedded:
+        version: 7.0.0
 
 app:
   messaging:

@@ -1,8 +1,7 @@
 package com.example.trainerworkloadservice.service.impl;
 
-import com.example.trainerworkloadservice.dto.TrainerWorkloadRequest;
 import com.example.trainerworkloadservice.dto.MonthlyWorkloadResponse;
-import com.example.trainerworkloadservice.enums.ActionType;
+import com.example.trainerworkloadservice.dto.TrainerWorkloadRequest;
 import com.example.trainerworkloadservice.exception.TrainerNotFoundException;
 import com.example.trainerworkloadservice.exception.WorkloadOperationException;
 import com.example.trainerworkloadservice.model.TrainerMonthSummary;
@@ -14,6 +13,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Optional;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -21,14 +23,101 @@ public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {
 
     private final TrainerWorkloadRepository trainerWorkloadRepository;
 
+    /**
+     * Step 3 — process incoming training event (ADD):
+     * a) extract trainer by username
+     * b) if missing, create year/month from training date and set duration
+     * c) if found, locate training summary duration for that year/month
+     * d) newDuration = existingDuration + trainingDuration
+     * e) save document in MongoDB
+     */
     @Override
     public void addTrainerWorkload(TrainerWorkloadRequest request) {
-        processWorkload(request, ActionType.ADD);
+        log.info(
+                "[OPERATION] Processing ADD event for trainer={}, trainingDuration={}",
+                request.getTrainerUsername(),
+                request.getTrainingDuration()
+        );
+
+        // Step 3.a — extract trainer record by username
+        Optional<TrainerWorkload> existingWorkload = trainerWorkloadRepository
+                .findByTrainerUsername(request.getTrainerUsername());
+
+        TrainerWorkload workload;
+        if (existingWorkload.isEmpty()) {
+            // Step 3.b — create new document with year/month from training date
+            workload = createNewTrainerWorkload(request);
+            log.info(
+                    "[OPERATION] Trainer document not found. Created new record for username={}",
+                    request.getTrainerUsername()
+            );
+        } else {
+            // Step 3.c — trainer found; use existing profile
+            workload = existingWorkload.get();
+            updateTrainerProfile(workload, request);
+            log.info(
+                    "[OPERATION] Trainer document found for username={}",
+                    request.getTrainerUsername()
+            );
+        }
+
+        int year = request.getTrainingDate().getYear();
+        int month = request.getTrainingDate().getMonthValue();
+
+        TrainerYearSummary yearSummary = findOrCreateYear(workload, year);
+        TrainerMonthSummary monthSummary = findOrCreateMonth(yearSummary, month);
+
+        // Step 3.d — trainingSummaryDuration = existing + trainingDuration
+        int existingDuration = monthSummary.getTrainingSummaryDuration();
+        int updatedDuration = existingDuration + request.getTrainingDuration();
+        monthSummary.setTrainingSummaryDuration(updatedDuration);
+
+        log.info(
+                "[OPERATION] Updated trainingSummaryDuration year={}, month={}, old={}, added={}, new={}",
+                year,
+                month,
+                existingDuration,
+                request.getTrainingDuration(),
+                updatedDuration
+        );
+
+        // Step 3.e — save in MongoDB
+        trainerWorkloadRepository.save(workload);
+        log.info("[OPERATION] Trainer workload saved in MongoDB for={}", request.getTrainerUsername());
     }
 
     @Override
     public void deleteTrainerWorkload(TrainerWorkloadRequest request) {
-        processWorkload(request, ActionType.DELETE);
+        log.info(
+                "[OPERATION] Processing DELETE event for trainer={}, trainingDuration={}",
+                request.getTrainerUsername(),
+                request.getTrainingDuration()
+        );
+
+        TrainerWorkload workload = trainerWorkloadRepository
+                .findByTrainerUsername(request.getTrainerUsername())
+                .orElseGet(() -> createEmptyTrainerWorkload(request));
+
+        updateTrainerProfile(workload, request);
+
+        int year = request.getTrainingDate().getYear();
+        int month = request.getTrainingDate().getMonthValue();
+
+        TrainerYearSummary yearSummary = findOrCreateYear(workload, year);
+        TrainerMonthSummary monthSummary = findOrCreateMonth(yearSummary, month);
+
+        if (monthSummary.getTrainingSummaryDuration() < request.getTrainingDuration()) {
+            throw new WorkloadOperationException(
+                    "Cannot delete training: insufficient duration for month " + month
+            );
+        }
+
+        monthSummary.setTrainingSummaryDuration(
+                monthSummary.getTrainingSummaryDuration() - request.getTrainingDuration()
+        );
+
+        trainerWorkloadRepository.save(workload);
+        log.info("[OPERATION] Trainer workload DELETE saved in MongoDB for={}", request.getTrainerUsername());
     }
 
     @Override
@@ -40,22 +129,16 @@ public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {
                 month
         );
 
-        TrainerWorkload workload = trainerWorkloadRepository.findByUsername(trainerUsername)
+        TrainerWorkload workload = trainerWorkloadRepository.findByTrainerUsername(trainerUsername)
                 .orElseThrow(() -> new TrainerNotFoundException(trainerUsername));
 
         int duration = workload.getYears().stream()
                 .filter(yearSummary -> yearSummary.getYear().equals(year))
                 .flatMap(yearSummary -> yearSummary.getMonths().stream())
                 .filter(monthSummary -> monthSummary.getMonth().equals(month))
-                .map(TrainerMonthSummary::getDuration)
+                .map(TrainerMonthSummary::getTrainingSummaryDuration)
                 .findFirst()
                 .orElse(0);
-
-        log.info(
-                "[OPERATION] Monthly workload for trainer={} is {} hours",
-                trainerUsername,
-                duration
-        );
 
         return MonthlyWorkloadResponse.builder()
                 .trainerUsername(workload.getTrainerUsername())
@@ -68,38 +151,56 @@ public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {
                 .build();
     }
 
-    private void processWorkload(TrainerWorkloadRequest request, ActionType actionType) {
+    @Override
+    public List<TrainerWorkload> findByTrainerName(String trainerFirstName, String trainerLastName) {
         log.info(
-                "[OPERATION] {} workload for trainer={}, duration={}",
-                actionType,
-                request.getTrainerUsername(),
-                request.getTrainingDuration()
+                "[OPERATION] Searching trainers by firstName={}, lastName={}",
+                trainerFirstName,
+                trainerLastName
         );
 
-        TrainerWorkload workload = trainerWorkloadRepository.findByUsername(request.getTrainerUsername())
-                .orElseGet(() -> createTrainerWorkload(request));
+        List<TrainerWorkload> trainers = trainerWorkloadRepository
+                .findByTrainerFirstNameAndTrainerLastName(trainerFirstName, trainerLastName);
 
-        workload.setTrainerFirstName(request.getTrainerFirstName());
-        workload.setTrainerLastName(request.getTrainerLastName());
-        workload.setTrainerStatus(request.getIsActive());
+        log.info(
+                "[OPERATION] Found {} trainers for firstName={}, lastName={}",
+                trainers.size(),
+                trainerFirstName,
+                trainerLastName
+        );
+        return trainers;
+    }
+
+    private TrainerWorkload createNewTrainerWorkload(TrainerWorkloadRequest request) {
+        TrainerWorkload workload = createEmptyTrainerWorkload(request);
 
         int year = request.getTrainingDate().getYear();
         int month = request.getTrainingDate().getMonthValue();
 
-        TrainerYearSummary yearSummary = findOrCreateYear(workload, year);
-        TrainerMonthSummary monthSummary = findOrCreateMonth(yearSummary, month);
+        TrainerYearSummary yearSummary = new TrainerYearSummary();
+        yearSummary.setYear(year);
 
-        applyAction(actionType, request.getTrainingDuration(), monthSummary);
+        TrainerMonthSummary monthSummary = new TrainerMonthSummary();
+        monthSummary.setMonth(month);
+        monthSummary.setTrainingSummaryDuration(0);
 
-        trainerWorkloadRepository.save(workload);
+        yearSummary.getMonths().add(monthSummary);
+        workload.getYears().add(yearSummary);
 
-        log.info("[OPERATION] Workload {} completed for trainer={}", actionType, request.getTrainerUsername());
+        return workload;
     }
 
-    private TrainerWorkload createTrainerWorkload(TrainerWorkloadRequest request) {
+    private TrainerWorkload createEmptyTrainerWorkload(TrainerWorkloadRequest request) {
         TrainerWorkload workload = new TrainerWorkload();
         workload.setTrainerUsername(request.getTrainerUsername());
+        updateTrainerProfile(workload, request);
         return workload;
+    }
+
+    private void updateTrainerProfile(TrainerWorkload workload, TrainerWorkloadRequest request) {
+        workload.setTrainerFirstName(request.getTrainerFirstName());
+        workload.setTrainerLastName(request.getTrainerLastName());
+        workload.setTrainerStatus(request.getIsActive());
     }
 
     private TrainerYearSummary findOrCreateYear(TrainerWorkload workload, int year) {
@@ -121,24 +222,9 @@ public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {
                 .orElseGet(() -> {
                     TrainerMonthSummary monthSummary = new TrainerMonthSummary();
                     monthSummary.setMonth(month);
-                    monthSummary.setDuration(0);
+                    monthSummary.setTrainingSummaryDuration(0);
                     yearSummary.getMonths().add(monthSummary);
                     return monthSummary;
                 });
-    }
-
-    private void applyAction(ActionType actionType, int trainingDuration, TrainerMonthSummary monthSummary) {
-        if (actionType == ActionType.ADD) {
-            monthSummary.setDuration(monthSummary.getDuration() + trainingDuration);
-            return;
-        }
-
-        if (monthSummary.getDuration() < trainingDuration) {
-            throw new WorkloadOperationException(
-                    "Cannot delete training: insufficient duration for month " + monthSummary.getMonth()
-            );
-        }
-
-        monthSummary.setDuration(monthSummary.getDuration() - trainingDuration);
     }
 }

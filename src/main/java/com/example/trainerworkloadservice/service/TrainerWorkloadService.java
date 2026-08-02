@@ -2,6 +2,9 @@ package com.example.trainerworkloadservice.service;
 
 import com.example.trainerworkloadservice.dto.TrainerWorkloadRequest;
 import com.example.trainerworkloadservice.dto.MonthlyWorkloadResponse;
+import com.example.trainerworkloadservice.model.TrainerWorkload;
+
+import java.util.List;
 
 public interface TrainerWorkloadService {
 
@@ -10,4 +13,6 @@ public interface TrainerWorkloadService {
     void deleteTrainerWorkload(TrainerWorkloadRequest request);
 
     MonthlyWorkloadResponse getMonthlyWorkload(String trainerUsername, int year, int month);
+
+    List<TrainerWorkload> findByTrainerName(String trainerFirstName, String trainerLastName);
 }
