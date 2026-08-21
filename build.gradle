@@ -59,6 +59,13 @@ dependencyManagement {
 tasks.named('test') {
     useJUnitPlatform()
     finalizedBy jacocoTestReport
+    // CLI examples (quote on PowerShell):
+    //   ./gradlew test "-Dcucumber.filter.tags=@workload-add"
+    //   ./gradlew test "-PcucumberTags=@workload-add"
+    def cucumberTags = project.findProperty('cucumberTags') ?: System.getProperty('cucumber.filter.tags')
+    if (cucumberTags != null && !cucumberTags.toString().isBlank()) {
+        systemProperty 'cucumber.filter.tags', cucumberTags.toString()
+    }
 }
 
 jacocoTestReport {
