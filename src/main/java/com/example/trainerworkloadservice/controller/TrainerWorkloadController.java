@@ -3,6 +3,7 @@ package com.example.trainerworkloadservice.controller;
 import com.example.trainerworkloadservice.dto.MonthlyWorkloadResponse;
 import com.example.trainerworkloadservice.dto.TrainerWorkloadRequest;
 import com.example.trainerworkloadservice.logging.TransactionLogger;
+import com.example.trainerworkloadservice.model.TrainerWorkload;
 import com.example.trainerworkloadservice.service.TrainerWorkloadService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -19,11 +20,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -39,7 +40,6 @@ public class TrainerWorkloadController {
     @PostMapping
     @Operation(summary = "Add trainer workload", description = "Adds training duration when a session is planned")
     public ResponseEntity<Void> addTrainerWorkload(
-            @RequestHeader("Authorization") String authorizationHeader,
             @Valid @RequestBody TrainerWorkloadRequest request
     ) {
         TransactionLogger.executeVoid(
@@ -53,7 +53,6 @@ public class TrainerWorkloadController {
     @DeleteMapping
     @Operation(summary = "Delete trainer workload", description = "Subtracts training duration when a session is cancelled")
     public ResponseEntity<Void> deleteTrainerWorkload(
-            @RequestHeader("Authorization") String authorizationHeader,
             @Valid @RequestBody TrainerWorkloadRequest request
     ) {
         TransactionLogger.executeVoid(
@@ -67,7 +66,6 @@ public class TrainerWorkloadController {
     @GetMapping("/{trainerUsername}")
     @Operation(summary = "Get monthly trainer workload", description = "Returns training summary duration for a trainer and month")
     public ResponseEntity<MonthlyWorkloadResponse> getMonthlyWorkload(
-            @RequestHeader("Authorization") String authorizationHeader,
             @PathVariable String trainerUsername,
             @RequestParam int year,
             @RequestParam @Min(1) @Max(12) int month
@@ -83,8 +81,7 @@ public class TrainerWorkloadController {
 
     @GetMapping
     @Operation(summary = "Search trainers by name", description = "Uses compound index on first name and last name")
-    public ResponseEntity<?> findByTrainerName(
-            @RequestHeader("Authorization") String authorizationHeader,
+    public ResponseEntity<List<TrainerWorkload>> findByTrainerName(
             @RequestParam @NotBlank String firstName,
             @RequestParam @NotBlank String lastName
     ) {

@@ -55,7 +55,6 @@ class TrainerWorkloadControllerTest {
         doNothing().when(trainerWorkloadService).addTrainerWorkload(any(TrainerWorkloadRequest.class));
 
         mockMvc.perform(post("/api/v1/trainer-workloads")
-                        .header("Authorization", "Bearer test-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest())))
                 .andExpect(status().isOk());
@@ -66,7 +65,6 @@ class TrainerWorkloadControllerTest {
         doNothing().when(trainerWorkloadService).deleteTrainerWorkload(any(TrainerWorkloadRequest.class));
 
         mockMvc.perform(delete("/api/v1/trainer-workloads")
-                        .header("Authorization", "Bearer test-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest())))
                 .andExpect(status().isOk());
@@ -83,7 +81,6 @@ class TrainerWorkloadControllerTest {
                         .build());
 
         mockMvc.perform(get("/api/v1/trainer-workloads/john.doe")
-                        .header("Authorization", "Bearer test-token")
                         .param("year", "2024")
                         .param("month", "6"))
                 .andExpect(status().isOk())
@@ -97,7 +94,6 @@ class TrainerWorkloadControllerTest {
                 .getMonthlyWorkload(eq("john.doe"), eq(2024), eq(6));
 
         mockMvc.perform(get("/api/v1/trainer-workloads/john.doe")
-                        .header("Authorization", "Bearer test-token")
                         .param("year", "2024")
                         .param("month", "6"))
                 .andExpect(status().isNotFound())
@@ -110,7 +106,6 @@ class TrainerWorkloadControllerTest {
         request.setTrainerUsername("");
 
         mockMvc.perform(post("/api/v1/trainer-workloads")
-                        .header("Authorization", "Bearer test-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());

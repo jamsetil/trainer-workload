@@ -3,10 +3,15 @@ package com.example.trainerworkloadservice.repository;
 import com.example.trainerworkloadservice.model.TrainerMonthSummary;
 import com.example.trainerworkloadservice.model.TrainerWorkload;
 import com.example.trainerworkloadservice.model.TrainerYearSummary;
+import org.bson.BsonBoolean;
+import org.bson.BsonDocument;
+import org.bson.BsonInt32;
+import org.bson.BsonValue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.data.mongo.DataMongoTest;
+import org.springframework.data.mongodb.core.MongoTemplate;
 
 import java.util.ArrayList;
 import java.util.Optional;
@@ -18,6 +23,9 @@ class TrainerWorkloadRepositoryTest {
 
     @Autowired
     private TrainerWorkloadRepository trainerWorkloadRepository;
+
+    @Autowired
+    private MongoTemplate mongoTemplate;
 
     @BeforeEach
     void cleanDatabase() {
@@ -99,7 +107,7 @@ class TrainerWorkloadRepositoryTest {
     }
 
     @Test
-    void trainingSummaryDurationIsNumberAndTrainerStatusIsBoolean() {
+    void persistedDocumentStoresBooleanStatusAndIntegerDurationAsBsonTypes() {
         TrainerMonthSummary monthSummary = new TrainerMonthSummary();
         monthSummary.setMonth(6);
         monthSummary.setTrainingSummaryDuration(90);
@@ -119,9 +127,24 @@ class TrainerWorkloadRepositoryTest {
 
         TrainerWorkload saved = trainerWorkloadRepository.save(workload);
 
-        assertThat(saved.getTrainerStatus()).isInstanceOf(Boolean.class).isTrue();
-        assertThat(saved.getYears().get(0).getMonths().get(0).getTrainingSummaryDuration())
-                .isInstanceOf(Integer.class)
-                .isEqualTo(90);
+        BsonDocument document = mongoTemplate.getCollection("trainer_workloads")
+                .find(new org.bson.Document("_id", new org.bson.types.ObjectId(saved.getId())))
+                .first()
+                .toBsonDocument();
+
+        assertThat(document.get("trainerStatus")).isInstanceOf(BsonBoolean.class);
+        assertThat(document.getBoolean("trainerStatus").getValue()).isTrue();
+
+        BsonValue duration = document
+                .getArray("years")
+                .get(0)
+                .asDocument()
+                .getArray("months")
+                .get(0)
+                .asDocument()
+                .get("trainingSummaryDuration");
+
+        assertThat(duration).isInstanceOf(BsonInt32.class);
+        assertThat(duration.asInt32().getValue()).isEqualTo(90);
     }
 }

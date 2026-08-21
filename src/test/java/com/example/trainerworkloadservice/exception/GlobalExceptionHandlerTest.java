@@ -63,11 +63,10 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleUnexpectedExceptionNeverReturnsInternalServerError() {
+    void handleUnexpectedExceptionReturnsInternalServerError() {
         ResponseEntity<ErrorResponse> response = handler.handleUnexpectedException(new NullPointerException("npe"));
 
-        assertThat(response.getStatusCode()).isNotEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(response.getBody().getMessage()).isEqualTo("Request could not be processed");
     }
 }

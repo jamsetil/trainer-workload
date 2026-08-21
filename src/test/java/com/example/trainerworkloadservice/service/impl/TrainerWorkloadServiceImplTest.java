@@ -94,6 +94,15 @@ class TrainerWorkloadServiceImplTest {
     }
 
     @Test
+    void deleteTrainerWorkloadThrowsWhenTrainerNotFound() {
+        when(trainerWorkloadRepository.findByTrainerUsername("john.doe")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> trainerWorkloadService.deleteTrainerWorkload(createRequest(60)))
+                .isInstanceOf(TrainerNotFoundException.class)
+                .hasMessageContaining("john.doe");
+    }
+
+    @Test
     void getMonthlyWorkloadReturnsZeroWhenMonthHasNoTrainings() {
         when(trainerWorkloadRepository.findByTrainerUsername("john.doe"))
                 .thenReturn(Optional.of(existingWorkload(120)));

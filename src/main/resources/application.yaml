@@ -11,7 +11,8 @@ spring:
   data:
     mongodb:
       uri: ${MONGODB_URI:mongodb://localhost:27017/trainer_workload_db}
-      auto-index-creation: true
+      # Indexes are declared on entities; create them once via migration/manual setup in production.
+      auto-index-creation: false
 
 server:
   port: 8082

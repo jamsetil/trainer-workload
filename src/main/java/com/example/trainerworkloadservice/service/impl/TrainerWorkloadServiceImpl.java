@@ -45,8 +45,8 @@ public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {
 
         TrainerWorkload workload;
         if (existingWorkload.isEmpty()) {
-            // Step 3.b — create new document with year/month from training date
-            workload = createNewTrainerWorkload(request);
+            // Step 3.b — create base document; year/month created via findOrCreate*
+            workload = createEmptyTrainerWorkload(request);
             log.info(
                     "[OPERATION] Trainer document not found. Created new record for username={}",
                     request.getTrainerUsername()
@@ -96,7 +96,7 @@ public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {
 
         TrainerWorkload workload = trainerWorkloadRepository
                 .findByTrainerUsername(request.getTrainerUsername())
-                .orElseGet(() -> createEmptyTrainerWorkload(request));
+                .orElseThrow(() -> new TrainerNotFoundException(request.getTrainerUsername()));
 
         updateTrainerProfile(workload, request);
 
@@ -169,25 +169,6 @@ public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {
                 trainerLastName
         );
         return trainers;
-    }
-
-    private TrainerWorkload createNewTrainerWorkload(TrainerWorkloadRequest request) {
-        TrainerWorkload workload = createEmptyTrainerWorkload(request);
-
-        int year = request.getTrainingDate().getYear();
-        int month = request.getTrainingDate().getMonthValue();
-
-        TrainerYearSummary yearSummary = new TrainerYearSummary();
-        yearSummary.setYear(year);
-
-        TrainerMonthSummary monthSummary = new TrainerMonthSummary();
-        monthSummary.setMonth(month);
-        monthSummary.setTrainingSummaryDuration(0);
-
-        yearSummary.getMonths().add(monthSummary);
-        workload.getYears().add(yearSummary);
-
-        return workload;
     }
 
     private TrainerWorkload createEmptyTrainerWorkload(TrainerWorkloadRequest request) {

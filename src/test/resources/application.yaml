@@ -8,6 +8,7 @@ spring:
   data:
     mongodb:
       database: trainer_workload_test
+      auto-index-creation: true
 
 de:
   flapdoodle:
