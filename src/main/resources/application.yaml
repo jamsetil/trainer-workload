@@ -4,15 +4,15 @@ spring:
   mvc:
     async:
       request-timeout: 5000ms
-  activemq:
-    broker-url: ${ACTIVEMQ_BROKER_URL:tcp://localhost:61616}
-    user: ${ACTIVEMQ_USER:admin}
-    password: ${ACTIVEMQ_PASSWORD:admin}
-  data:
-    mongodb:
-      uri: ${MONGODB_URI:mongodb://localhost:27017/trainer_workload_db}
-      # Indexes are declared on entities; create them once via migration/manual setup in production.
-      auto-index-creation: false
+#  activemq:
+#    broker-url: ${ACTIVEMQ_BROKER_URL:tcp://localhost:61616}
+#    user: ${ACTIVEMQ_USER:admin}
+#    password: ${ACTIVEMQ_PASSWORD:admin}
+#  data:
+#    mongodb:
+#      uri: ${MONGODB_URI:mongodb://localhost:27017/trainer_workload_db}
+#      # Indexes are declared on entities; create them once via migration/manual setup in production.
+#      auto-index-creation: false
 
 server:
   port: 8082

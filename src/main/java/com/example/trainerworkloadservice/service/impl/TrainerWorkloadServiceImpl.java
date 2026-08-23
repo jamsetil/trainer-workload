@@ -11,12 +11,14 @@ import com.example.trainerworkloadservice.repository.TrainerWorkloadRepository;
 import com.example.trainerworkloadservice.service.TrainerWorkloadService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
 
 @Slf4j
+@Profile("!docker")
 @Service
 @RequiredArgsConstructor
 public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {

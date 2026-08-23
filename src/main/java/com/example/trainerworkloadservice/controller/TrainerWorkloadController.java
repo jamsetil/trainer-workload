@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -31,6 +32,7 @@ import java.util.Map;
 @RequestMapping("/api/v1/trainer-workloads")
 @RequiredArgsConstructor
 @Validated
+@Profile("!docker")
 @Tag(name = "Trainer Workloads", description = "Trainer monthly workload operations")
 @SecurityRequirement(name = "bearer-jwt")
 public class TrainerWorkloadController {
@@ -92,5 +94,10 @@ public class TrainerWorkloadController {
                         () -> trainerWorkloadService.findByTrainerName(firstName, lastName)
                 )
         );
+    }
+
+    @GetMapping("/hello")
+    public String checkIfItWorks(){
+        return "Hello im working wihtout db";
     }
 }
