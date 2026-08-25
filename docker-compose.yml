@@ -1,0 +1,49 @@
+# SubTask 2: Docker network + integrations enabled (DB / queue)
+services:
+  mongo:
+    image: mongo:7
+    networks:
+      - app-net
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  activemq:
+    image: symptoma/activemq:5.18.3
+    networks:
+      - app-net
+    # Host publish omitted — apps use Docker DNS tcp://activemq:61616
+    expose:
+      - "61616"
+      - "8161"
+
+  trainer-workload-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: trainer-workload-service:latest
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker-net
+      MONGODB_URI: mongodb://mongo:27017/trainer_workload_db
+      ACTIVEMQ_BROKER_URL: tcp://activemq:61616
+      ACTIVEMQ_USER: admin
+      ACTIVEMQ_PASSWORD: admin
+      JWT_SECRET: mySuperSecretKeyForJwtGenerationThatShouldBeLongEnough12345
+    depends_on:
+      mongo:
+        condition: service_healthy
+      activemq:
+        condition: service_started
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    driver: bridge
+    name: app-net
